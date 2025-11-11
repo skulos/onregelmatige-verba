@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Onregelmatige Werkwoorden Oefenen</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        background: #1e1e1e;
+        color: #f5f5f5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+      .card {
+        background: #2b2b2b;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        max-width: 500px;
+        text-align: center;
+      }
+      button {
+        background: #007acc;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 0.6rem 1.2rem;
+        margin: 0.5rem;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: background 0.3s;
+      }
+      button:hover {
+        background: #2196f3;
+      }
+      .correct {
+        background: #2e8b57;
+      }
+      .wrong {
+        background: #cc3333;
+      }
+      .stats-btn {
+        background: #444;
+        margin-top: 1rem;
+      }
+      .stats-btn:hover {
+        background: #555;
+      }
+
+      /* Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 10;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-content {
+        background: #2b2b2b;
+        border-radius: 12px;
+        padding: 1rem;
+        max-width: 700px;
+        width: 90%;
+        overflow-y: auto;
+        max-height: 80vh;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        color: #eee;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #444;
+        padding: 0.5rem;
+        text-align: left;
+      }
+      th {
+        background: #333;
+      }
+      .close {
+        float: right;
+        cursor: pointer;
+        color: #ccc;
+      }
+      .close:hover {
+        color: white;
+      }
+      /* td.correct {
+        color: #2ecc71; 
+        font-weight: 600;
+      }
+      td.wrong {
+        color: #e74c3c; 
+        font-weight: 600;
+      }
+      td.pct {
+        color: #fff; 
+        font-weight: 600;
+      } */
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2 id="infinitief">woord</h2>
+      <div id="details" style="display: none">
+        <p><span id="ovt"></span></p>
+        <p><i id="ovt_sentence"></i></p>
+        <hr />
+        <p><span id="vtt"></span></p>
+        <p><i id="vtt_sentence"></i></p>
+        <button class="correct" id="btn-correct">✅ Correct</button>
+        <button class="wrong" id="btn-wrong">❌ Wrong</button>
+      </div>
+      <button id="btn-reveal">Reveal</button>
+      <button class="stats-btn" id="btn-stats">📊 Show Stats</button>
+    </div>
+
+    <!-- Modal -->
+    <div id="statsModal" class="modal">
+      <div class="modal-content">
+        <span class="close" id="closeModal">&times;</span>
+        <h3>Jouw statistieken</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Infinitief</th>
+              <th>✅ Correct</th>
+              <th>❌ Wrong</th>
+              <th>Percentage</th>
+            </tr>
+          </thead>
+          <tbody id="statsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script src="./verbs.js"></script>
+    <script>
+      const statsKey = "verbStats";
+      const verbsList =
+        window.verbs || (typeof verbs !== "undefined" ? verbs : []);
+      let currentVerb = null;
+
+      function getStats() {
+        return JSON.parse(localStorage.getItem(statsKey) || "{}");
+      }
+
+      function saveStats(stats) {
+        localStorage.setItem(statsKey, JSON.stringify(stats));
+      }
+
+      function pickRandom() {
+        currentVerb = verbsList[Math.floor(Math.random() * verbsList.length)];
+        document.getElementById("infinitief").innerText = currentVerb.inf;
+        document.getElementById("details").style.display = "none";
+        document.getElementById("btn-reveal").style.display = "inline-block";
+      }
+
+      function reveal() {
+        document.getElementById("ovt").innerText = currentVerb.ovt;
+        document.getElementById("vtt").innerText = currentVerb.vtt;
+        document.getElementById("ovt_sentence").innerText =
+          currentVerb.examples[0];
+        document.getElementById("vtt_sentence").innerText =
+          currentVerb.examples[1];
+        document.getElementById("details").style.display = "block";
+        document.getElementById("btn-reveal").style.display = "none";
+      }
+
+      function recordResult(correct) {
+        const stats = getStats();
+        if (!stats[currentVerb.inf])
+          stats[currentVerb.inf] = { correct: 0, wrong: 0 };
+        correct
+          ? stats[currentVerb.inf].correct++
+          : stats[currentVerb.inf].wrong++;
+        saveStats(stats);
+        pickRandom();
+      }
+
+      function buildStatsTable() {
+        const tbody = document.getElementById("statsTable");
+        const stats = getStats();
+        tbody.innerHTML = "";
+        const allInfinitiefs = verbsList.map((v) => v.inf).sort();
+        allInfinitiefs.forEach((inf) => {
+          const s = stats[inf] || { correct: 0, wrong: 0 };
+          const total = s.correct + s.wrong;
+          const pct = total ? Math.round((s.correct / total) * 100) : 0;
+          //   const row = `<tr>
+          //   <td>${inf}</td>
+          //   <td>${s.correct}</td>
+          //   <td>${s.wrong}</td>
+          //   <td>${pct}%</td>
+          // </tr>`;
+
+          const row = `<tr>
+            <td>${inf}</td>
+            <td style="color: green;">${s.correct}</td>
+            <td style="color: #A30808;"">${s.wrong}</td>
+            <td style="color: gray;">${pct}%</td>
+          </tr>`;
+
+          tbody.insertAdjacentHTML("beforeend", row);
+        });
+      }
+
+      // Modal controls
+      const modal = document.getElementById("statsModal");
+      document.getElementById("btn-stats").addEventListener("click", () => {
+        buildStatsTable();
+        modal.style.display = "flex";
+      });
+      document.getElementById("closeModal").addEventListener("click", () => {
+        modal.style.display = "none";
+      });
+      window.onclick = (e) => {
+        if (e.target === modal) modal.style.display = "none";
+      };
+
+      // Event bindings
+      document.getElementById("btn-reveal").addEventListener("click", reveal);
+      document
+        .getElementById("btn-correct")
+        .addEventListener("click", () => recordResult(true));
+      document
+        .getElementById("btn-wrong")
+        .addEventListener("click", () => recordResult(false));
+
+      // Start
+      pickRandom();
+    </script>
+  </body>
+</html>
